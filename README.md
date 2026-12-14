@@ -1,12 +1,18 @@
 # PANDnCrew — one lead AI, a whole team of cheap ones, and an office you can watch
 
-**Claude Code (or any agent you like) plans and checks. DeepSeek, GLM, Kimi, Gemini, Grok, NVIDIA NIM, OpenRouter free models and a local llama.cpp model write the code. A pixel-art office shows who is working on what, live.**
+**Claude Code (or any agent you like) plans and checks. DeepSeek, GLM, Kimi, Gemini, Grok, NVIDIA NIM, OpenRouter free models and a local llama.cpp model write the code. A pixel-art office shows who is working on what, live, in a top-down view or a retro isometric "virtual hotel" view (Habbo-style rooms).**
+
+`multi-agent` · `AI coding team` · `agent orchestration` · `Claude Code subagents` · `OpenCode` · `DeepSeek` · `Gemini CLI` · `free LLM` · `cheap AI coding` · `pixel art office` · `isometric` · `Habbo-style` · `agent dashboard` · `skills` · `MCP`
 
 This is the exact setup we used to port PS Vita, PS3 and Switch games to Android
 ([PANDnV](https://github.com/juniorllontopdiaz11-dotcom/PANDnV), [PANDn3](https://github.com/juniorllontopdiaz11-dotcom/PANDn3),
 [Mitch1](https://github.com/juniorllontopdiaz11-dotcom/Mitch1)): hundreds of bounded coding tasks, most of them for cents or free.
 
 ![office](office/preview.png)
+
+Isometric "virtual hotel" view (`office/index.html?view=iso` or the **iso** button), original pixel art drawn in code:
+
+![isometric office](office/preview_iso.png)
 
 ## Why
 
@@ -33,7 +39,9 @@ bin/hermes.sh        Nous Hermes Agent        bin/local.sh  local llama.cpp mode
 bin/worker.sh        bare OpenCode one-shot
 opencode/            the crew's personas (programmer, reviewer, investigator, designer, fast, local) + shared rules
 briefs/templates/    approved brief templates: code, review, investigate, translate
-office/              pixel-art office (open index.html), say.js to post status, quota.js for spend
+skills/              crew-lead, write-brief, design-gate, review-diff, crew-security + links to third-party skills
+docs/ROLES.md        every role: model, cost tier, what it is good at, when to use it
+office/              pixel-art office (open index.html; ?view=iso for the isometric hotel view), say.js, quota.js
 float/               optional always-on-top mini office window (Electron)
 ```
 
@@ -55,6 +63,15 @@ float/               optional always-on-top mini office window (Electron)
 
 Full guide, including how to make **any** agent the lead: [docs/SETUP.md](docs/SETUP.md).
 Security model (please read before adding keys): [SECURITY.md](SECURITY.md).
+
+## The crew and its skills
+
+- **[docs/ROLES.md](docs/ROLES.md)**: 30+ roles. Coders, read-only researchers, reviewers, designers, a fast lane,
+  a local offline model, and Claude Code sub-roles. Each one lists its model, its cost (free / subscription / paid),
+  what it does well and when to pick it. Includes an escalation ladder.
+- **[skills/](skills/README.md)**: our own playbooks (lead loop, briefs, gates, review, security) plus links and
+  install commands for the third-party skills and plugins we run (Anthropic skills, Superpowers, Matt Pocock's
+  skills, Caveman, Ponytail and others). Credit and licenses stay with their authors.
 
 ## The rules that made it work
 
