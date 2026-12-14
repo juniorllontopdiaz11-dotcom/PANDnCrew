@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin:0; padding:0; background:transparent; }
+  body { font-family:"Segoe UI", system-ui, sans-serif; color:#e6e6e6; height:100vh; overflow:hidden; }
+  #app { display:flex; flex-direction:column; height:100vh; background:rgba(20,20,28,0.88); border-radius:12px; border:1px solid rgba(255,255,255,0.08); overflow:hidden; }
+  #bar { display:flex; align-items:center; gap:8px; padding:0 10px; height:36px; flex:0 0 36px; -webkit-app-region:drag; }
+  #bar .title { font-weight:600; font-size:13px; white-space:nowrap; }
+  #bar .time { font-size:11px; color:#9aa; margin-left:auto; white-space:nowrap; }
+  #bar button { -webkit-app-region:no-drag; background:none; border:none; color:#ccc; cursor:pointer; font-size:14px; width:22px; height:22px; border-radius:6px; }
+  #bar button:hover { background:rgba(255,255,255,0.12); }
+  #collapsed-count { display:none; color:#8c8; font-size:12px; white-space:nowrap; }
+  #body { flex:1 1 auto; overflow-y:auto; padding:0 10px 10px; }
+  .sec { margin-top:10px; }
+  .sec h2 { font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:#8ab; margin:0 0 4px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:2px; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+  .dot.work { background:#3c3; } .dot.idle { background:#777; }
+  .row { font-size:12px; padding:2px 0; border-bottom:1px solid rgba(255,255,255,0.04); }
+  .small { font-size:11px; color:#aab; }
+  .muted { color:#888; }
+  .bar-bg { background:rgba(255,255,255,0.1); height:6px; border-radius:3px; overflow:hidden; margin:2px 0; }
+  .bar-fill { background:#4a9; height:100%; }
+  .pct { color:#8c8; font-size:10px; }
+  body.collapsed #body { display:none; }
+  body.collapsed #collapsed-count { display:inline; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bar">
+    <span class="title">Equipo IA</span>
+    <span id="collapsed-count"></span>
+    <span class="time" id="time"></span>
+    <button id="btn-collapse" title="Colapsar">&#8211;</button>
+    <button id="btn-close" title="Cerrar (ocultar)">&#215;</button>
+  </div>
+  <div id="body">
+    <div class="sec"><h2>Agentes</h2><div id="agents"></div></div>
+    <div class="sec"><h2>Tareas en curso</h2><div id="tasks"></div></div>
+    <div class="sec"><h2>Hechas recientes</h2><div id="done"></div></div>
+    <div class="sec"><h2>Proyectos</h2><div id="projects"></div></div>
+    <div class="sec"><h2>Actividad</h2><div id="activity"></div></div>
+  </div>
+</div>
+<script>
+'use strict';
+let collapsed = false;
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function hhmm(ts) { if (!ts) return ''; const d = new Date(ts); return isNaN(d) ? '' : d.toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' }); }
+
+function render(data) {
+  const agents = data.agents || [];
+  const tasks = data.tasks || [];
+  const events = data.events || [];
+  const projects = data.projects || [];
+  document.getElementById('time').textContent = 'actualizado ' + hhmm(new Date().toISOString());
+
+  document.getElementById('agents').innerHTML = agents.map(a => {
+    const work = a.status && a.status.estado === 'trabajando';
+    let txt = a.status && a.status.texto ? a.status.texto : '';
+    if (txt.length > 60) txt = txt.slice(0, 60) + '\u2026';
+    return '<div class="row"><span class="dot ' + (work ? 'work' : 'idle') + '"></span><b>' + esc(a.emisor) + '</b> <span class="small">' + esc(txt) + '</span></div>';
+  }).join('') || '<div class="small muted">sin datos</div>';
+
+  const enCurso = tasks.filter(t => t.estado === 'en_curso');
+  document.getElementById('tasks').innerHTML = enCurso.map(t => {
+    const bar = t.pct != null
+      ? '<div class="bar-bg"><div class="bar-fill" style="width:' + Math.min(100, t.pct) + '%"></div></div><span class="pct">' + t.pct + '%</span>'
+      : '';
+    return '<div class="row"><b>' + esc(t.taskId) + '</b> <span class="muted">' + esc(t.emisor) + '</span> ' + bar + '<div class="small">' + esc(t.texto) + '</div></div>';
+  }).join('') || '<div class="small muted">ninguna</div>';
+
+  const done = tasks.filter(t => t.estado === 'hecha').sort((a, b) => b.ts.localeCompare(a.ts)).slice(0, 5);
+  document.getElementById('done').innerHTML = done.map(t =>
+    '<div class="row small">\u2714 ' + esc(t.taskId) + ' ' + esc(t.texto) + '</div>'
+  ).join('') || '<div class="small muted">ninguna</div>';
+
+  document.getElementById('projects').innerHTML = projects.map(p => {
+    if (p.error) return '<div class="row"><b>' + esc(p.name) + '</b> <span class="muted">' + esc(p.error) + '</span></div>';
+    const d = p.mtime ? new Date(p.mtime).toLocaleDateString('es-ES') : '';
+    const lines = (p.lines || []).map(l => '<div class="small muted">' + esc(l) + '</div>').join('');
+    return '<div class="row"><b>' + esc(p.name) + '</b> <span class="small muted">' + esc(d) + '</span>' + lines + '</div>';
+  }).join('') || '<div class="small muted">sin proyectos</div>';
+
+  document.getElementById('activity').innerHTML = events.map(e => {
+    const tag = e.tipo === 'bug' ? '\u{1F41E}' : '\u{1F4AC}';
+    return '<div class="row small">' + tag + ' ' + hhmm(e.ts) + ' <b>' + esc(e.emisor) + '</b> ' + esc(e.texto || '') + '</div>';
+  }).join('') || '<div class="small muted">sin actividad</div>';
+
+  document.getElementById('collapsed-count').textContent = enCurso.length + ' en curso';
+}
+
+async function refresh() {
+  try { render(await window.equipo.load()); } catch (e) {}
+}
+
+document.getElementById('btn-collapse').addEventListener('click', () => {
+  collapsed = !collapsed;
+  document.body.classList.toggle('collapsed', collapsed);
+});
+document.getElementById('btn-close').addEventListener('click', () => window.close());
+
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>

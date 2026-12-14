@@ -1,0 +1,17 @@
+.env
+*.credentials.json
+office/events.js
+office/*cache*.js*
+office/quota_data.js
+*.tsv
+briefs/*
+!briefs/templates/
+briefs/runs/
+briefs/sessions/
+*.log
+*.pre-*
+float/projects.json
+float/state.json
+float/shots/
+node_modules/
+aikit_scrub.out.md
